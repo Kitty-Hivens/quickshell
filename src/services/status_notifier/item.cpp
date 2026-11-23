@@ -218,20 +218,19 @@ QPixmap StatusNotifierItem::createPixmap(const QSize& size) const {
 	return pixmap;
 }
 
-void StatusNotifierItem::activate() {
-	auto pendingCall = this->item->Activate(0, 0);
-	auto* call = new QDBusPendingCallWatcher(pendingCall, this);
+void StatusNotifierItem::watchCall(const QDBusPendingCall& pending, const char* method) {
+	auto* call = new QDBusPendingCallWatcher(pending, this);
 
-	auto responseCallback = [this](QDBusPendingCallWatcher* call) {
+	auto responseCallback = [this, method](QDBusPendingCallWatcher* call) {
 		const QDBusPendingReply<> reply = *call;
 
 		if (reply.isError()) {
 			if (reply.error().type() == QDBusError::UnknownMethod) {
-				qCDebug(logStatusNotifierItem) << "Tried to call Activate method of StatusNotifierItem"
+				qCDebug(logStatusNotifierItem) << "Tried to call" << method << "method of StatusNotifierItem"
 				                               << this->properties.toString() << "but it does not exist.";
 			} else {
 				qCWarning(logStatusNotifierItem).noquote()
-				    << "Error calling Activate method of StatusNotifierItem" << this->properties.toString();
+				    << "Error calling" << method << "method of StatusNotifierItem" << this->properties.toString();
 				qCWarning(logStatusNotifierItem) << reply.error();
 			}
 		}
@@ -242,30 +241,16 @@ void StatusNotifierItem::activate() {
 	QObject::connect(call, &QDBusPendingCallWatcher::finished, this, responseCallback);
 }
 
-void StatusNotifierItem::secondaryActivate() {
-	auto pendingCall = this->item->SecondaryActivate(0, 0);
-	auto* call = new QDBusPendingCallWatcher(pendingCall, this);
+void StatusNotifierItem::activate(qint32 x, qint32 y) {
+	this->watchCall(this->item->Activate(x, y), "Activate");
+}
 
-	auto responseCallback = [this](QDBusPendingCallWatcher* call) {
-		const QDBusPendingReply<> reply = *call;
+void StatusNotifierItem::secondaryActivate(qint32 x, qint32 y) {
+	this->watchCall(this->item->SecondaryActivate(x, y), "SecondaryActivate");
+}
 
-		if (reply.isError()) {
-			if (reply.error().type() == QDBusError::UnknownMethod) {
-				qCDebug(logStatusNotifierItem)
-				    << "Tried to call SecondaryActivate method of StatusNotifierItem"
-				    << this->properties.toString() << "but it does not exist.";
-			} else {
-				qCWarning(logStatusNotifierItem).noquote()
-				    << "Error calling SecondaryActivate method of StatusNotifierItem"
-				    << this->properties.toString();
-				qCWarning(logStatusNotifierItem) << reply.error();
-			}
-		}
-
-		delete call;
-	};
-
-	QObject::connect(call, &QDBusPendingCallWatcher::finished, this, responseCallback);
+void StatusNotifierItem::contextMenu(qint32 x, qint32 y) {
+	this->watchCall(this->item->ContextMenu(x, y), "ContextMenu");
 }
 
 void StatusNotifierItem::scroll(qint32 delta, bool horizontal) const {

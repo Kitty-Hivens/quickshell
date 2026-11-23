@@ -127,9 +127,20 @@ public:
 	explicit StatusNotifierItem(const QString& address, QObject* parent = nullptr);
 
 	/// Primary activation action, generally triggered via a left click.
-	Q_INVOKABLE void activate();
+	///
+	/// `x` and `y` are where on the screen it happened, which an application
+	/// may open a window or a menu at. Left out, the item is told the top left
+	/// corner of the screen.
+	Q_INVOKABLE void activate(qint32 x = 0, qint32 y = 0);
 	/// Secondary activation action, generally triggered via a middle click.
-	Q_INVOKABLE void secondaryActivate();
+	Q_INVOKABLE void secondaryActivate(qint32 x = 0, qint32 y = 0);
+	/// Asks the application to show a context menu of its own at the given
+	/// point on the screen, generally on a right click.
+	///
+	/// For an item without a menu on the bus, @@hasMenu false, which draws its
+	/// menu itself, as a program under Wine does: the specification has the host
+	/// call this for such an item where it would otherwise show the menu.
+	Q_INVOKABLE void contextMenu(qint32 x, qint32 y);
 	/// Scroll action, such as changing volume on a mixer.
 	Q_INVOKABLE void scroll(qint32 delta, bool horizontal) const;
 	/// Display a platform menu at the given location relative to the parent window.
@@ -169,6 +180,8 @@ private slots:
 	void onGetAllFailed() const;
 
 private:
+	/// Logs a failed call of one of the item's methods once it has answered.
+	void watchCall(const QDBusPendingCall& pending, const char* method);
 	void updateMenuState();
 	void updatePixmapIndex();
 	void onMenuPathChanged();
